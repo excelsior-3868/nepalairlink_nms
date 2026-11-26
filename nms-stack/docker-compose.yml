@@ -1,0 +1,132 @@
+name: nms
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    command: ["--innodb-file-per-table=1", "--lower-case-table-names=0", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--innodb-buffer-pool-size=512M"]
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: librenms
+      MARIADB_USER: librenms
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD}
+      TZ: ${TZ}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      retries: 12
+    networks: [nms]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 192m
+    networks: [nms]
+
+  librenms:
+    image: librenms/librenms:latest
+    restart: unless-stopped
+    hostname: librenms
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    cap_add: [NET_ADMIN, NET_RAW]
+    ports:
+      - "127.0.0.1:8300:8000"
+    environment: &lnms-env
+      TZ: ${TZ}
+      PUID: "1000"
+      PGID: "1000"
+      DB_HOST: db
+      DB_NAME: librenms
+      DB_USER: librenms
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      CACHE_STORE: redis
+      APP_URL: https://nms.nepalairlink.com
+      APP_TRUSTED_PROXIES: 10.77.0.0/24
+      APP_KEY: ${APP_KEY}
+      MEMORY_LIMIT: 256M
+      MAX_INPUT_VARS: "1000"
+    volumes:
+      - lnms_data:/data
+    mem_limit: 1g
+    networks: [nms]
+
+  dispatcher:
+    image: librenms/librenms:latest
+    restart: unless-stopped
+    hostname: dispatcher
+    depends_on: [librenms]
+    cap_add: [NET_ADMIN, NET_RAW]
+    environment:
+      <<: *lnms-env
+      DISPATCHER_NODE_ID: dispatcher1
+      SIDECAR_DISPATCHER: "1"
+    volumes:
+      - lnms_data:/data
+    mem_limit: 768m
+    networks: [nms]
+
+  syslog:
+    image: librenms/librenms:latest
+    restart: unless-stopped
+    hostname: syslog
+    depends_on: [librenms]
+    cap_add: [NET_ADMIN, NET_RAW]
+    ports:
+      - "514:514/udp"
+      - "514:514/tcp"
+    environment:
+      <<: *lnms-env
+      SIDECAR_SYSLOGNG: "1"
+    volumes:
+      - lnms_data:/data
+    mem_limit: 256m
+    networks: [nms]
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    restart: unless-stopped
+    depends_on: [db]
+    ports:
+      - "127.0.0.1:3300:3000"
+    environment:
+      TZ: ${TZ}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_DOMAIN: grafana.nepalairlink.com
+      GF_SERVER_ROOT_URL: https://grafana.nepalairlink.com/
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    mem_limit: 384m
+    networks: [nms]
+
+  oxidized:
+    image: oxidized/oxidized:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - ./oxidized:/home/oxidized/.config/oxidized
+    mem_limit: 384m
+    networks: [nms]
+
+volumes:
+  db_data:
+  lnms_data:
+  grafana_data:
+
+networks:
+  nms:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.77.0.0/24

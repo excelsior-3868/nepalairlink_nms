@@ -1,0 +1,31 @@
+---
+username: changeme
+password: changeme
+interval: 3600
+use_syslog: false
+debug: false
+threads: 10
+timeout: 20
+retries: 2
+rest: 0.0.0.0:8888
+next_adds_job: false
+model: routeros
+input:
+  default: ssh
+  ssh:
+    secure: false
+output:
+  default: git
+  git:
+    user: Oxidized
+    email: oxidized@localhost
+    repo: /home/oxidized/.config/oxidized/configs.git
+source:
+  default: csv
+  csv:
+    file: /home/oxidized/.config/oxidized/router.db
+    delimiter: !ruby/regexp /:/
+    map:
+      name: 0
+      ip: 1
+      model: 2
