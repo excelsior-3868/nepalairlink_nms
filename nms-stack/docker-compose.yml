@@ -58,6 +58,7 @@ services:
     volumes:
       - lnms_data:/data
       - ./weathermap:/opt/librenms/html/plugins/Weathermap
+      - ./nginx/nginx.conf.tpl:/tpls/etc/nginx/nginx.conf
     mem_limit: 1g
     networks: [nms]
 
