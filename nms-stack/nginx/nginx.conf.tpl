@@ -89,9 +89,20 @@ http {
             try_files $uri =404;
         }
 
+        # Geo map editor save endpoint (login via auth_request, admin check inside save.php)
+        location = /plugins/Weathermap/geo/save.php {
+            auth_request /_wm_auth;
+            error_page 401 = @wm_login;
+            fastcgi_pass unix:/var/run/php-fpm/php-fpm.sock;
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /opt/librenms/html/plugins/Weathermap/geo/save.php;
+            fastcgi_param PATH_INFO "";
+        }
+
         location ^~ /plugins/Weathermap/geo/ {
             auth_request /_wm_auth;
             error_page 401 = @wm_login;
+            if ($uri ~ \.php$) { return 404; }
             try_files $uri =404;
         }
 

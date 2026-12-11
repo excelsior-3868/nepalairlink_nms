@@ -18,10 +18,18 @@ body.embed #bar{left:8px;top:8px;font-size:12px;padding:3px 8px}
 body.embed #map{cursor:pointer}
 #hint{display:none;position:absolute;z-index:1000;bottom:22px;left:8px;background:rgba(0,90,200,.92);color:#fff;padding:3px 9px;border-radius:4px;font:bold 12px sans-serif}
 body.embed #hint{display:block}
+#edtools button{font:12px sans-serif;margin-left:8px;padding:2px 8px;cursor:pointer}
+#btnSave{background:#1a8f3c;color:#fff;border:1px solid #146b2e;border-radius:3px}
+#btnCancel{border:1px solid #888;border-radius:3px;background:#eee}
+#btnEdit{border:1px solid #0b6bcb;border-radius:3px;background:#fff;color:#0b6bcb}
+#editinfo{margin-left:8px;color:#0b6bcb;font-weight:bold}
+body.embed #edtools{display:none}
+body.editing .node{cursor:move;box-shadow:0 0 0 3px #0b6bcb,0 0 4px #000}
 </style></head>
 <body>
 <div id="map"></div>
-<div id="bar"><b>Nepal Airlink - Live Network Map</b> &nbsp; <span id="upd">loading...</span> <span id="stale"></span></div>
+<div id="bar"><b>Nepal Airlink - Live Network Map</b> &nbsp; <span id="upd">loading...</span> <span id="stale"></span>
+<span id="edtools"><button id="btnEdit">&#9998; Edit positions</button><span id="editing" style="display:none"><button id="btnSave">Save</button><button id="btnCancel">Cancel</button><span id="editinfo">Drag the dots to their real locations</span></span></span></div>
 <div id="hint">Click to open full page</div>
 <div id="legend"><b>Link load</b><br>
 <i style="background:#8c8c8c"></i>0-1%<br><i style="background:#2020ff"></i>1-10%<br><i style="background:#00c0ff"></i>10-25%<br>
@@ -30,8 +38,10 @@ body.embed #hint{display:block}
 <b>Node</b>: <span style="color:#00b000">&#9679;</span> up <span style="color:#ff9600">&#9679;</span> loss <span style="color:#e00000">&#9679;</span> down <span style="color:#888">&#9679;</span> n/a</div>
 <script src="/js/leaflet.js"></script>
 <script src="config.js"></script>
+<script>document.write('<script src="positions.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
 var C = window.GEO_CONFIG, DATA_URL = '../output/core-geo.data';
+(function(){ var P = window.GEO_POSITIONS || {}; C.nodes.forEach(function(n){ if (P[n.id]) { n.lat = P[n.id].lat; n.lng = P[n.id].lng; } }); })();
 var map = L.map('map', {zoomControl: true}).setView(C.center, C.zoom);
 var streets = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
@@ -76,6 +86,36 @@ C.links.forEach(function(l){
   l.x = L.marker(mid, {icon: L.divIcon({className:'', html:'<div class="xmark">&#10005;</div>', iconSize:[26,26], iconAnchor:[13,13]}), zIndexOffset: 2000});
 });
 
+function relayout(){
+  C.links.forEach(function(l){ var a = nodeById[l.a], b = nodeById[l.b], mid = [(a.lat+b.lat)/2, (a.lng+b.lng)/2];
+    l.line.setLatLngs([[a.lat,a.lng],[b.lat,b.lng]]); l.pct.setLatLng(mid); l.x.setLatLng(mid); });
+}
+var editing = false, orig = {};
+function setEdit(on){
+  editing = on; document.body.classList.toggle('editing', on);
+  document.getElementById('btnEdit').style.display = on ? 'none' : '';
+  document.getElementById('editing').style.display = on ? '' : 'none';
+  C.nodes.forEach(function(n){ if (on) n.marker.dragging.enable(); else n.marker.dragging.disable(); });
+  if (on) { orig = {}; C.nodes.forEach(function(n){ orig[n.id] = [n.lat, n.lng]; }); }
+}
+C.nodes.forEach(function(n){
+  n.marker.on('drag', function(e){ var ll = e.target.getLatLng(); n.lat = ll.lat; n.lng = ll.lng; relayout(); });
+  n.marker.on('dragend', function(){ document.getElementById('editinfo').textContent = n.label + ': ' + n.lat.toFixed(5) + ', ' + n.lng.toFixed(5); });
+});
+document.getElementById('btnEdit').onclick = function(){ setEdit(true); };
+document.getElementById('btnCancel').onclick = function(){
+  C.nodes.forEach(function(n){ n.lat = orig[n.id][0]; n.lng = orig[n.id][1]; n.marker.setLatLng([n.lat, n.lng]); });
+  relayout(); setEdit(false); document.getElementById('editinfo').textContent = 'Drag the dots to their real locations';
+};
+document.getElementById('btnSave').onclick = function(){
+  var pos = {}; C.nodes.forEach(function(n){ pos[n.id] = {lat: +n.lat.toFixed(6), lng: +n.lng.toFixed(6)}; });
+  var info = document.getElementById('editinfo'); info.textContent = 'saving...';
+  fetch('save.php', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-Requested-With':'geo-editor'}, body: JSON.stringify({positions: pos})})
+    .then(function(r){ return r.json().then(function(j){ return [r.ok, j]; }); })
+    .then(function(res){ if (res[0]) { setEdit(false); info.textContent = 'Drag the dots to their real locations'; document.getElementById('upd').textContent = 'positions saved'; }
+      else { info.textContent = 'NOT saved: ' + res[1].message; } })
+    .catch(function(e){ info.textContent = 'NOT saved: ' + e.message; });
+};
 if (embedded && location.search.indexOf('full=1') < 0) {
   C.nodes.forEach(function(n){ n.marker.on('click', openFull); });
   C.links.forEach(function(l){ l.line.on('click', openFull); });
