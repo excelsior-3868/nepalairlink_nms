@@ -111,7 +111,7 @@ function refresh(){
       if (!l.tipBound) { l.tipBound = true;
         l.line.bindTooltip(function(){
           var h = l.tipText;
-          if (l.port) h += '<img alt="traffic graph" width="680" height="250" src="/graph?type=port_bits&id=' + l.port + '&from=-1d&width=680&height=220&legend=no&absolute_size=0&_=' + Math.floor(Date.now()/300000) + '">';
+          if (l.port) h += '<div style="margin-top:4px"><span style="color:#7aa800">&#9632;</span> Download / in (above line) &nbsp; <span style="color:#7b68ee">&#9632;</span> Upload / out (below line)</div><img alt="traffic graph" width="680" src="/graph?type=port_bits&id=' + l.port + '&from=-1d&width=680&height=220&legend=yes&absolute_size=0&_=' + Math.floor(Date.now()/300000) + '">';
           else h += '<br><i>no traffic graph (no SNMP port data)</i>';
           return h; }, {sticky:true, className:'lnk-tip', opacity:1});
       }
