@@ -286,7 +286,7 @@ if ($map->ReadConfig($configfile))
     if ( (isset($options_output['sizedebug']) && ! $options_output['sizedebug']) || (!isset($options_output['sizedebug'])) )
 	{
 		if ($randomdata == 1) { $map->RandomData(); }
-		else { $map->ReadData(); }
+		else { $map->ReadData(); if (!empty($map->dataoutputfile)) { $map->WriteDataFile($map->dataoutputfile); } }
 	}
 
 	# exit();

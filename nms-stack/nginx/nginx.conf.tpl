@@ -89,6 +89,12 @@ http {
             try_files $uri =404;
         }
 
+        location ^~ /plugins/Weathermap/geo/ {
+            auth_request /_wm_auth;
+            error_page 401 = @wm_login;
+            try_files $uri =404;
+        }
+
         location @wm_login {
             absolute_redirect off;
             return 302 /login;

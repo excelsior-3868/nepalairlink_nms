@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nepal Airlink - Live Network Map</title>
+<link rel="stylesheet" href="/css/leaflet.css">
+<style>
+html,body,#map{height:100%;margin:0;background:#dfe6e9}
+#bar{position:absolute;z-index:1000;top:10px;left:50px;background:rgba(255,255,255,.92);padding:6px 12px;border-radius:6px;font:13px/1.4 sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+#bar b{font-size:14px}#stale{color:#c0392b;font-weight:bold}
+#legend{position:absolute;z-index:1000;bottom:28px;right:10px;background:rgba(255,255,255,.92);padding:8px 10px;border-radius:6px;font:12px/1.5 sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+#legend i{display:inline-block;width:22px;height:8px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.node{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 4px #000;box-sizing:border-box}
+.nlabel{position:absolute;top:18px;left:50%;transform:translateX(-50%);white-space:nowrap;font:bold 12px sans-serif;background:rgba(255,255,255,.9);padding:1px 5px;border-radius:3px;border:1px solid #333}
+.xmark{width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #b00;color:#d00;font:bold 20px/22px sans-serif;text-align:center;box-shadow:0 0 4px #000}
+.pct{font:bold 11px sans-serif;background:rgba(255,255,255,.92);border:1px solid #333;border-radius:3px;padding:0 3px;white-space:nowrap;text-align:center}
+</style></head>
+<body>
+<div id="map"></div>
+<div id="bar"><b>Nepal Airlink - Live Network Map</b> &nbsp; <span id="upd">loading...</span> <span id="stale"></span></div>
+<div id="legend"><b>Link load</b><br>
+<i style="background:#8c8c8c"></i>0-1%<br><i style="background:#2020ff"></i>1-10%<br><i style="background:#00c0ff"></i>10-25%<br>
+<i style="background:#00f000"></i>25-40%<br><i style="background:#f0f000"></i>40-55%<br><i style="background:#ffc000"></i>55-70%<br>
+<i style="background:#ff6000"></i>70-85%<br><i style="background:#ff0000"></i>85-100%<br><i style="background:#b0b0b0;border:1px dashed #555"></i>no data<br>
+<b>Node</b>: <span style="color:#00b000">&#9679;</span> up <span style="color:#ff9600">&#9679;</span> loss <span style="color:#e00000">&#9679;</span> down <span style="color:#888">&#9679;</span> n/a</div>
+<script src="/js/leaflet.js"></script>
+<script src="config.js"></script>
+<script>
+var C = window.GEO_CONFIG, DATA_URL = '../output/core-geo.data';
+var map = L.map('map', {zoomControl: true}).setView(C.center, C.zoom);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+var nodeById = {}; C.nodes.forEach(function(n){ nodeById[n.id] = n; });
+var pts = C.nodes.map(function(n){ return [n.lat, n.lng]; });
+map.fitBounds(pts, {padding: [60, 60]});
+
+var scale = [[85,'#ff0000'],[70,'#ff6000'],[55,'#ffc000'],[40,'#f0f000'],[25,'#00f000'],[10,'#00c0ff'],[1,'#2020ff'],[0,'#8c8c8c']];
+function linkColour(p){ for (var i=0;i<scale.length;i++) if (p >= scale[i][0]) return scale[i][1]; return '#8c8c8c'; }
+function fmt(bps){ return bps >= 1e6 ? (bps/1e6).toFixed(2)+' Mbps' : (bps/1e3).toFixed(1)+' kbps'; }
+
+C.nodes.forEach(function(n){
+  n.marker = L.marker([n.lat, n.lng], {icon: L.divIcon({className:'', iconSize:[18,18], iconAnchor:[9,9],
+    html:'<div class="node" style="background:#888"></div><div class="nlabel">'+n.label+'</div>'}), zIndexOffset: 1000}).addTo(map);
+});
+C.links.forEach(function(l){
+  var a = nodeById[l.a], b = nodeById[l.b];
+  l.line = L.polyline([[a.lat,a.lng],[b.lat,b.lng]], {weight:6, color:'#b0b0b0', dashArray:'6 8', opacity:.9}).addTo(map);
+  var mid = [(a.lat+b.lat)/2, (a.lng+b.lng)/2];
+  l.pct = L.marker(mid, {icon: L.divIcon({className:'', html:'<div class="pct">--</div>', iconSize:[44,16], iconAnchor:[22,8]}), interactive:false}).addTo(map);
+  l.x = L.marker(mid, {icon: L.divIcon({className:'', html:'<div class="xmark">&#10005;</div>', iconSize:[26,26], iconAnchor:[13,13]}), zIndexOffset: 2000});
+});
+
+function parse(text){
+  var d = {};
+  text.split(/\r?\n/).forEach(function(line){
+    var p = line.split('\t'); if (p.length < 3) return;
+    d[p[0]] = [parseFloat(p[1]), parseFloat(p[2])];
+  });
+  return d;
+}
+function refresh(){
+  fetch(DATA_URL + '?t=' + Date.now(), {credentials:'same-origin', cache:'no-store'}).then(function(r){
+    if (!r.ok) throw new Error(r.status);
+    var lm = r.headers.get('Last-Modified');
+    return r.text().then(function(t){ return [t, lm]; });
+  }).then(function(res){
+    var d = parse(res[0]), nodeDown = {};
+    C.nodes.forEach(function(n){
+      var v = d['N_'+n.id], el = n.marker.getElement().querySelector('.node'), col = '#888', tip = n.label + '<br>no ping data';
+      if (v){ var loss = v[1];
+        col = loss >= 100 ? '#e00000' : (loss > 0 ? '#ff9600' : '#00b000'); nodeDown[n.id] = loss >= 100;
+        tip = '<b>'+n.label+'</b><br>' + (loss >= 100 ? 'DOWN' : 'up') + ' &nbsp; latency ' + v[0].toFixed(0) + ' ms &nbsp; loss ' + loss.toFixed(0) + '%'; }
+      if (el) el.style.background = col; n.marker.bindTooltip(tip, {direction:'top', offset:[0,-8]});
+    });
+    C.links.forEach(function(l){
+      var v = d['L_'+l.id], col = '#b0b0b0', dash = '6 8', txt = '--', tip = l.id;
+      if (v){ var pct = Math.max(v[0], v[1]) / l.bw * 100; col = linkColour(pct); dash = null; txt = pct.toFixed(2)+'%';
+        tip = '<b>'+nodeById[l.a].label+' &harr; '+nodeById[l.b].label+'</b><br>in '+fmt(v[0])+' &nbsp; out '+fmt(v[1])+' &nbsp; ('+txt+' of '+(l.bw/1e6)+' Mbps)'; }
+      l.line.setStyle({color: col, dashArray: dash}); l.line.bindTooltip(tip, {sticky:true});
+      l.pct.getElement().firstChild.textContent = txt;
+      var down = l.far && nodeDown[l.far];
+      if (down){ if (!map.hasLayer(l.x)) l.x.addTo(map); l.line.setStyle({color:'#d00000', dashArray:'4 8'}); }
+      else if (map.hasLayer(l.x)) map.removeLayer(l.x);
+    });
+    var t = res[1] ? new Date(res[1]) : new Date(), age = (Date.now() - t.getTime()) / 60000;
+    document.getElementById('upd').textContent = 'data from ' + t.toLocaleTimeString();
+    document.getElementById('stale').textContent = age > 15 ? ' (STALE: ' + Math.round(age) + ' min old)' : '';
+  }).catch(function(e){ document.getElementById('upd').textContent = 'no data (' + e.message + ')'; });
+}
+refresh(); setInterval(refresh, 60000);
+</script></body></html>
