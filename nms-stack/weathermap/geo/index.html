@@ -12,10 +12,16 @@ html,body,#map{height:100%;margin:0;background:#dfe6e9}
 .nlabel{position:absolute;top:18px;left:50%;transform:translateX(-50%);white-space:nowrap;font:bold 12px sans-serif;background:rgba(255,255,255,.9);padding:1px 5px;border-radius:3px;border:1px solid #333}
 .xmark{width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #b00;color:#d00;font:bold 20px/22px sans-serif;text-align:center;box-shadow:0 0 4px #000}
 .pct{font:bold 11px sans-serif;background:rgba(255,255,255,.92);border:1px solid #333;border-radius:3px;padding:0 3px;white-space:nowrap;text-align:center}
+body.embed #legend,body.embed .leaflet-control-layers,body.embed .leaflet-control-zoom{display:none}
+body.embed #bar{left:8px;top:8px;font-size:12px;padding:3px 8px}
+body.embed #map{cursor:pointer}
+#hint{display:none;position:absolute;z-index:1000;bottom:22px;left:8px;background:rgba(0,90,200,.92);color:#fff;padding:3px 9px;border-radius:4px;font:bold 12px sans-serif}
+body.embed #hint{display:block}
 </style></head>
 <body>
 <div id="map"></div>
 <div id="bar"><b>Nepal Airlink - Live Network Map</b> &nbsp; <span id="upd">loading...</span> <span id="stale"></span></div>
+<div id="hint">Click to open full page</div>
 <div id="legend"><b>Link load</b><br>
 <i style="background:#8c8c8c"></i>0-1%<br><i style="background:#2020ff"></i>1-10%<br><i style="background:#00c0ff"></i>10-25%<br>
 <i style="background:#00f000"></i>25-40%<br><i style="background:#f0f000"></i>40-55%<br><i style="background:#ffc000"></i>55-70%<br>
@@ -43,6 +49,16 @@ var nodeById = {}; C.nodes.forEach(function(n){ nodeById[n.id] = n; });
 var pts = C.nodes.map(function(n){ return [n.lat, n.lng]; });
 map.fitBounds(pts, {padding: [60, 60]});
 
+// Embedded in a dashboard card: static preview, click anywhere opens the full page.
+var embedded = false; try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+var FULL_URL = location.pathname + '?full=1';
+function openFull(){ window.open(FULL_URL, '_blank'); }
+if (embedded && location.search.indexOf('full=1') < 0) {
+  document.body.classList.add('embed');
+  ['dragging','scrollWheelZoom','doubleClickZoom','touchZoom','boxZoom','keyboard'].forEach(function(h){ map[h].disable(); });
+  map.on('click', openFull);
+}
+
 var scale = [[85,'#ff0000'],[70,'#ff6000'],[55,'#ffc000'],[40,'#f0f000'],[25,'#00f000'],[10,'#00c0ff'],[1,'#2020ff'],[0,'#8c8c8c']];
 function linkColour(p){ for (var i=0;i<scale.length;i++) if (p >= scale[i][0]) return scale[i][1]; return '#8c8c8c'; }
 function fmt(bps){ return bps >= 1e6 ? (bps/1e6).toFixed(2)+' Mbps' : (bps/1e3).toFixed(1)+' kbps'; }
@@ -59,6 +75,10 @@ C.links.forEach(function(l){
   l.x = L.marker(mid, {icon: L.divIcon({className:'', html:'<div class="xmark">&#10005;</div>', iconSize:[26,26], iconAnchor:[13,13]}), zIndexOffset: 2000});
 });
 
+if (embedded && location.search.indexOf('full=1') < 0) {
+  C.nodes.forEach(function(n){ n.marker.on('click', openFull); });
+  C.links.forEach(function(l){ l.line.on('click', openFull); });
+}
 function parse(text){
   var d = {};
   text.split(/\r?\n/).forEach(function(line){
