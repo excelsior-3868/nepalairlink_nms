@@ -11,5 +11,7 @@
 - Devices with the `ignore` flag set (no alerts): 3 Mappe OLT, 5/6/7 Kharikhola gear, 11 Cherem-Kothe PowerBeam,
   19 TP-Link Migma. They were already down when alerting was set up (2026-12-11). Clear the flag in the
   device's Settings when they are repaired.
+  5. **Silenced Device Back Online** (warning) - fires when a device with the ignore flag is up for 5 min,
+     then daily until the flag is cleared. This is the prompt to re-enable alerts for the six devices above.
 - Manage in the UI: Alerts -> Alert Rules / Alert Transports.
 - Re-create the webhook: Discord channel settings -> Integrations -> Webhooks.
