@@ -27,6 +27,14 @@ class Weathermap
         // Live zoomable OpenStreetMap view (geo/index.html)
         $submenu .= '   <li><a href="/plugins/' . self::$name . '/geo/index.html"><i class="fa fa-globe fa-fw fa-lg" aria-hidden="true"></i> Live Geo Map (zoomable)</a></li>';
         $count++;
+        // Map editor: admins only
+        try {
+            if (\Auth::check() && \Auth::user()->isAdmin()) {
+                $submenu .= '   <li><a href="/plugins/' . self::$name . '/editor.php"><i class="fa fa-pencil fa-fw fa-lg" aria-hidden="true"></i> Edit Maps (editor)</a></li>';
+                $count++;
+            }
+        } catch (\Throwable $e) {
+        }
         $submenu .= ' </ul>';
 
         //Display it if not empty

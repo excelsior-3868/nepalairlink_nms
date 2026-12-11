@@ -43,6 +43,10 @@ if (is_dir($librenms_base) && file_exists($librenms_base . "/.env")) {
         header('Location: /');
         exit;
     }
+    if (!Auth::user()->isAdmin()) {
+        http_response_code(403);
+        exit('Admin login required');
+    }
     chdir($librenms_base . '/html/plugins/Weathermap');
     $librenms_found = true;
 }
