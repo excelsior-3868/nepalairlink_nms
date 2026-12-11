@@ -103,6 +103,7 @@ http {
             auth_request /_wm_auth;
             error_page 401 = @wm_login;
             if ($uri ~ \.php$) { return 404; }
+            add_header Cache-Control "no-cache" always;
             try_files $uri =404;
         }
 
