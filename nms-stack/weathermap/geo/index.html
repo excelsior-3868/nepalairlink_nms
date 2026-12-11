@@ -29,7 +29,7 @@ body.editing .node{cursor:move;box-shadow:0 0 0 3px #0b6bcb,0 0 4px #000}
 <body>
 <div id="map"></div>
 <div id="bar"><b>Nepal Airlink - Live Network Map</b> &nbsp; <span id="upd">loading...</span> <span id="stale"></span>
-<span id="edtools"><button id="btnEdit">&#9998; Edit positions</button><span id="editing" style="display:none"><button id="btnSave">Save</button><button id="btnCancel">Cancel</button><span id="editinfo">Drag a dot, or click it to type its latitude/longitude</span></span></span></div>
+<span id="edtools"><button id="btnEdit">&#9998; Edit positions</button><span id="editing" style="display:none"><button id="btnSave">Save</button><button id="btnCancel">Cancel</button><span id="editinfo"></span></span></span></div>
 <div id="hint">Click to open full page</div>
 <div id="legend"><b>Link load</b><br>
 <i style="background:#8c8c8c"></i>0-1%<br><i style="background:#2020ff"></i>1-10%<br><i style="background:#00c0ff"></i>10-25%<br>
@@ -129,14 +129,14 @@ C.nodes.forEach(function(n){
 document.getElementById('btnEdit').onclick = function(){ setEdit(true); };
 document.getElementById('btnCancel').onclick = function(){
   C.nodes.forEach(function(n){ n.lat = orig[n.id][0]; n.lng = orig[n.id][1]; n.marker.setLatLng([n.lat, n.lng]); });
-  relayout(); setEdit(false); document.getElementById('editinfo').textContent = 'Drag a dot, or click it to type its latitude/longitude';
+  relayout(); setEdit(false); document.getElementById('editinfo').textContent = '';
 };
 document.getElementById('btnSave').onclick = function(){
   var pos = {}; C.nodes.forEach(function(n){ pos[n.id] = {lat: +n.lat.toFixed(6), lng: +n.lng.toFixed(6)}; });
   var info = document.getElementById('editinfo'); info.textContent = 'saving...';
   fetch('save.php', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-Requested-With':'geo-editor'}, body: JSON.stringify({positions: pos})})
     .then(function(r){ return r.json().then(function(j){ return [r.ok, j]; }); })
-    .then(function(res){ if (res[0]) { setEdit(false); info.textContent = 'Drag a dot, or click it to type its latitude/longitude'; document.getElementById('upd').textContent = 'positions saved'; }
+    .then(function(res){ if (res[0]) { setEdit(false); info.textContent = ''; document.getElementById('upd').textContent = 'positions saved'; }
       else { info.textContent = 'NOT saved: ' + res[1].message; } })
     .catch(function(e){ info.textContent = 'NOT saved: ' + e.message; });
 };
