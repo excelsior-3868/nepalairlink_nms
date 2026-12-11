@@ -63,7 +63,7 @@ class WeatherMapDataSource_fping extends WeatherMapDataSource {
 			
 			if(is_executable($this->fping_cmd))
 			{
-				$command = $this->fping_cmd." -t100 -r1 -p20 -u -C $ping_count -i10 -q $target 2>&1";
+				$command = $this->fping_cmd." -t1000 -r0 -p20 -u -C $ping_count -i10 -q $target 2>&1";
 				wm_debug("Running $command\n");
 				$pipe=popen($command, "r");
 				                
