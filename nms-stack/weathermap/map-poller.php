@@ -55,6 +55,11 @@ $config = json_decode(`./config_to_json.php`, true);
 // Change to directory that map-poller is in.
 chdir(__DIR__);
 
+// Regenerate the live geo map's nodes/links from core.conf (see geo/build-config.php)
+if (is_file($conf_dir . '/core.conf')) {
+    @exec('php ' . escapeshellarg(__DIR__ . '/geo/build-config.php') . ' ' . escapeshellarg($conf_dir . '/core.conf') . ' 2>&1');
+}
+
 if (is_dir($conf_dir))
 {
     if ($dh = opendir($conf_dir))
