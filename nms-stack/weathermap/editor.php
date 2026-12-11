@@ -43,7 +43,7 @@ if (is_dir($librenms_base) && file_exists($librenms_base . "/.env")) {
         header('Location: /');
         exit;
     }
-    if (!Auth::user()->isAdmin()) {
+    if (!Auth::user()->hasRole('admin')) {
         http_response_code(403);
         exit('Admin login required');
     }

@@ -29,7 +29,7 @@ class Weathermap
         $count++;
         // Map editor: admins only
         try {
-            if (\Auth::check() && \Auth::user()->isAdmin()) {
+            if (\Auth::check() && \Auth::user()->hasRole('admin')) {
                 $submenu .= '   <li><a href="/plugins/' . self::$name . '/editor.php"><i class="fa fa-pencil fa-fw fa-lg" aria-hidden="true"></i> Edit Maps (editor)</a></li>';
                 $count++;
             }
