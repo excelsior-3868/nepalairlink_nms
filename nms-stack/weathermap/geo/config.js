@@ -1,4 +1,4 @@
-// GENERATED from core.conf by build-config.php (2026-12-11T17:11:15+05:45) - do not edit by hand.
+// GENERATED from core.conf by build-config.php (2026-12-11T17:15:05+05:45) - do not edit by hand.
 // Edit the map in the Weathermap editor; set real positions by clicking a dot on the geo map.
 window.GEO_CONFIG = {
     "center": [
