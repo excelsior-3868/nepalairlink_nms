@@ -66,6 +66,7 @@ window.GEO_CONFIG = {
   "links": [
     {
       "id": "internet-mikrotik",
+      "port": 10,
       "a": "internet",
       "b": "mikrotik",
       "far": null,
@@ -73,6 +74,7 @@ window.GEO_CONFIG = {
     },
     {
       "id": "mikrotik-kangel_sw",
+      "port": 1,
       "a": "mikrotik",
       "b": "kangel_sw",
       "far": "kangel_sw",
@@ -80,6 +82,7 @@ window.GEO_CONFIG = {
     },
     {
       "id": "mikrotik-salleri_ap",
+      "port": 14,
       "a": "mikrotik",
       "b": "salleri_ap",
       "far": "salleri_ap",
@@ -87,6 +90,7 @@ window.GEO_CONFIG = {
     },
     {
       "id": "salleri_ap-cherem",
+      "port": 15,
       "a": "salleri_ap",
       "b": "cherem",
       "far": "cherem",
@@ -94,6 +98,7 @@ window.GEO_CONFIG = {
     },
     {
       "id": "cherem-cherem_sw",
+      "port": 57,
       "a": "cherem",
       "b": "cherem_sw",
       "far": "cherem_sw",
@@ -101,6 +106,7 @@ window.GEO_CONFIG = {
     },
     {
       "id": "cherem_sw-kothe",
+      "port": 51,
       "a": "cherem_sw",
       "b": "kothe",
       "far": "kothe",
@@ -108,6 +114,7 @@ window.GEO_CONFIG = {
     },
     {
       "id": "cherem_sw-thannak",
+      "port": 52,
       "a": "cherem_sw",
       "b": "thannak",
       "far": "thannak",

@@ -8,6 +8,7 @@ html,body,#map{height:100%;margin:0;background:#dfe6e9}
 #bar b{font-size:14px}#stale{color:#c0392b;font-weight:bold}
 #legend{position:absolute;z-index:1000;bottom:28px;right:10px;background:rgba(255,255,255,.92);padding:8px 10px;border-radius:6px;font:12px/1.5 sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.4)}
 #legend i{display:inline-block;width:22px;height:8px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.lnk-tip{white-space:normal;padding:6px 8px}.lnk-tip img{display:block;margin-top:4px;background:#fff;border:1px solid #ccc}
 .node{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 4px #000;box-sizing:border-box}
 .nlabel{position:absolute;top:18px;left:50%;transform:translateX(-50%);white-space:nowrap;font:bold 12px sans-serif;background:rgba(255,255,255,.9);padding:1px 5px;border-radius:3px;border:1px solid #333}
 .xmark{width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #b00;color:#d00;font:bold 20px/22px sans-serif;text-align:center;box-shadow:0 0 4px #000}
@@ -105,7 +106,15 @@ function refresh(){
       var v = d['L_'+l.id], col = '#b0b0b0', dash = '6 8', txt = '--', tip = l.id;
       if (v){ var pct = Math.max(v[0], v[1]) / l.bw * 100; col = linkColour(pct); dash = null; txt = pct.toFixed(2)+'%';
         tip = '<b>'+nodeById[l.a].label+' &harr; '+nodeById[l.b].label+'</b><br>in '+fmt(v[0])+' &nbsp; out '+fmt(v[1])+' &nbsp; ('+txt+' of '+(l.bw/1e6)+' Mbps)'; }
-      l.line.setStyle({color: col, dashArray: dash}); l.line.bindTooltip(tip, {sticky:true});
+      l.tipText = tip;
+      l.line.setStyle({color: col, dashArray: dash});
+      if (!l.tipBound) { l.tipBound = true;
+        l.line.bindTooltip(function(){
+          var h = l.tipText;
+          if (l.port) h += '<img alt="traffic graph" width="380" height="130" src="/graph?type=port_bits&id=' + l.port + '&from=-1d&width=380&height=110&legend=no&absolute_size=0&_=' + Math.floor(Date.now()/300000) + '">';
+          else h += '<br><i>no traffic graph (no SNMP port data)</i>';
+          return h; }, {sticky:true, className:'lnk-tip', opacity:1});
+      }
       l.pct.getElement().firstChild.textContent = txt;
       var down = l.far && nodeDown[l.far];
       if (down){ if (!map.hasLayer(l.x)) l.x.addTo(map); l.line.setStyle({color:'#d00000', dashArray:'4 8'}); }
