@@ -93,7 +93,7 @@ function relayout(){
 var editing = false, orig = {};
 var editAllowed = false;
 document.getElementById('edtools').style.display = 'none';
-if (!embedded && location.search.indexOf('edit=1') >= 0) fetch('save.php?check=1', {credentials:'same-origin'}).then(function(r){ if (r.ok) { editAllowed = true; document.getElementById('edtools').style.display = ''; } }).catch(function(){});
+if (!embedded) fetch('save.php?check=1', {credentials:'same-origin'}).then(function(r){ if (r.ok) { editAllowed = true; if (location.search.indexOf('edit=1') >= 0) document.getElementById('edtools').style.display = ''; } }).catch(function(){});
 function setEdit(on){
   editing = on; document.body.classList.toggle('editing', on);
   document.getElementById('btnEdit').style.display = on ? 'none' : '';
@@ -105,11 +105,17 @@ C.nodes.forEach(function(n){
   n.marker.on('drag', function(e){ var ll = e.target.getLatLng(); n.lat = ll.lat; n.lng = ll.lng; relayout(); });
   n.marker.on('dragend', function(){ document.getElementById('editinfo').textContent = n.label + ': ' + n.lat.toFixed(5) + ', ' + n.lng.toFixed(5); });
 });
+function saveNow(n, msg){
+  var pos = {}; C.nodes.forEach(function(x){ pos[x.id] = {lat: +x.lat.toFixed(6), lng: +x.lng.toFixed(6)}; });
+  fetch('save.php', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-Requested-With':'geo-editor'}, body: JSON.stringify({positions: pos})})
+    .then(function(r){ return r.json().then(function(j){ return [r.ok, j]; }); })
+    .then(function(res){ document.getElementById('upd').textContent = res[0] ? n.label + ' position saved' : 'NOT saved: ' + res[1].message; })
+    .catch(function(e){ document.getElementById('upd').textContent = 'NOT saved: ' + e.message; });
+}
 // Click a dot while editing to type/paste its coordinates ("lat, lng", e.g. copied from Google Maps).
 C.nodes.forEach(function(n){
   n.marker.on('click', function(){
     if (!editAllowed) return;
-    if (!editing) { if (embedded) return; setEdit(true); }
     var html = '<b>' + n.label + '</b><br><input id="llin" type="text" size="26" value="' + n.lat.toFixed(6) + ', ' + n.lng.toFixed(6) + '" placeholder="latitude, longitude (27.51200, 86.58300)" style="margin:4px 0;padding:2px">' +
       ' <button id="llset">Apply</button><div id="llmsg" style="color:#c00;font-size:12px"></div>';
     var pop = L.popup({closeOnClick:false, offset:[0,-6]}).setLatLng([n.lat, n.lng]).setContent(html).openOn(map);
@@ -120,6 +126,7 @@ C.nodes.forEach(function(n){
       var la = parseFloat(m[1]), ln = parseFloat(m[2]);
       if (la < -90 || la > 90 || ln < -180 || ln > 180) { msg.textContent = 'Out of range'; return; }
       n.lat = la; n.lng = ln; n.marker.setLatLng([la, ln]); relayout(); map.closePopup(pop);
+      if (!editing) { saveNow(n, msg); }
       document.getElementById('editinfo').textContent = n.label + ': ' + la.toFixed(5) + ', ' + ln.toFixed(5);
     }
     document.getElementById('llset').onclick = apply;
