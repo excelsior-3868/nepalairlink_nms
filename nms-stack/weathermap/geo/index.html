@@ -91,6 +91,8 @@ function relayout(){
     l.line.setLatLngs([[a.lat,a.lng],[b.lat,b.lng]]); l.pct.setLatLng(mid); l.x.setLatLng(mid); });
 }
 var editing = false, orig = {};
+var editAllowed = location.search.indexOf('edit=1') >= 0;
+if (!editAllowed) document.getElementById('edtools').style.display = 'none';
 function setEdit(on){
   editing = on; document.body.classList.toggle('editing', on);
   document.getElementById('btnEdit').style.display = on ? 'none' : '';
@@ -105,6 +107,7 @@ C.nodes.forEach(function(n){
 // Click a dot while editing to type/paste its coordinates ("lat, lng", e.g. copied from Google Maps).
 C.nodes.forEach(function(n){
   n.marker.on('click', function(){
+    if (!editAllowed) return;
     if (!editing) { if (embedded) return; setEdit(true); }
     var html = '<b>' + n.label + '</b><br><input id="llin" type="text" size="26" value="' + n.lat.toFixed(6) + ', ' + n.lng.toFixed(6) + '" placeholder="latitude, longitude (27.51200, 86.58300)" style="margin:4px 0;padding:2px">' +
       ' <button id="llset">Apply</button><div id="llmsg" style="color:#c00;font-size:12px"></div>';
