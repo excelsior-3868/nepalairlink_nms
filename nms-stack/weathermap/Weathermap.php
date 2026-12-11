@@ -24,6 +24,9 @@ class Weathermap
             $submenu .= '   <li><a href="/plugins/' . self::$name . '/' . htmlspecialchars($data['page']) . '"><i class="fa fa-map fa-fw fa-lg" aria-hidden="true"></i> ' . htmlspecialchars($data['title']) . '</a></li>';
             $count++;
         }
+        // Live zoomable OpenStreetMap view (geo/index.html)
+        $submenu .= '   <li><a href="/plugins/' . self::$name . '/geo/index.html"><i class="fa fa-globe fa-fw fa-lg" aria-hidden="true"></i> Live Geo Map (zoomable)</a></li>';
+        $count++;
         $submenu .= ' </ul>';
 
         //Display it if not empty
