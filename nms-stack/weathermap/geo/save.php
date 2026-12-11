@@ -5,9 +5,12 @@
 header('Content-Type: application/json');
 function out($code, $msg, $extra = []) { http_response_code($code); echo json_encode(array_merge(['ok' => $code === 200, 'message' => $msg], $extra)); exit; }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') out(405, 'POST only');
-if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'geo-editor') out(400, 'bad request');
-if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) out(400, 'bad content type');
+$isCheck = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_GET['check']);
+if (!$isCheck) {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') out(405, 'POST only');
+    if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'geo-editor') out(400, 'bad request');
+    if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) out(400, 'bad content type');
+}
 
 // Admin check: run the admin-only plugin settings page through LibreNMS and see if it is allowed.
 define('LARAVEL_START', microtime(true));
@@ -19,6 +22,7 @@ $probe = Illuminate\Http\Request::create('/plugin/settings', 'GET', [], $_COOKIE
     'HTTP_USER_AGENT' => $_SERVER['HTTP_USER_AGENT'] ?? '',
 ]);
 if ($kernel->handle($probe)->getStatusCode() !== 200) out(403, 'admin login required');
+if ($isCheck) out(200, 'admin');
 
 // Known node ids come from config.js
 $cfg = file_get_contents(__DIR__ . '/config.js');

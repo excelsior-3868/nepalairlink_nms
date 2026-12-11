@@ -91,8 +91,9 @@ function relayout(){
     l.line.setLatLngs([[a.lat,a.lng],[b.lat,b.lng]]); l.pct.setLatLng(mid); l.x.setLatLng(mid); });
 }
 var editing = false, orig = {};
-var editAllowed = location.search.indexOf('edit=1') >= 0;
-if (!editAllowed) document.getElementById('edtools').style.display = 'none';
+var editAllowed = false;
+document.getElementById('edtools').style.display = 'none';
+if (!embedded) fetch('save.php?check=1', {credentials:'same-origin'}).then(function(r){ if (r.ok) { editAllowed = true; document.getElementById('edtools').style.display = ''; } }).catch(function(){});
 function setEdit(on){
   editing = on; document.body.classList.toggle('editing', on);
   document.getElementById('btnEdit').style.display = on ? 'none' : '';
