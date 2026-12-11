@@ -5,7 +5,6 @@
 - **Custom Map 2** "Salleri-Cherem Network (OSM map)": copy of map 1 with an OpenStreetMap background
   (centre approx. 27.51 N, 86.58 E, zoom 12, Streets layer). Node positions are still the old schematic
   ones; they are placeholders until real site coordinates are supplied.
-- **Weathermap `core-osm`**: same links/ping colours as `core`, drawn over a still OpenStreetMap image
-  (`weathermap/images/osm-base.png`: z12 tiles x3031-3034, y1721-1723, fetched once from
-  tile.openstreetmap.org; attribution is baked into the image). Node positions are placeholders
-  until real coordinates are supplied.
+- **Live geo map** (`weathermap/geo/`): zoomable OSM/satellite page, reads `output/core-geo.data`, which the `core` map writes
+  (`DATAOUTPUTFILE`). Coordinates in `geo/config.js` are placeholders until real ones are supplied.
+  The separate still-image `core-osm` Weathermap was removed.
